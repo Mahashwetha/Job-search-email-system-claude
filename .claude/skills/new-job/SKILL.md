@@ -33,3 +33,14 @@ Add a new row to `List.xlsx` (Sheet1) with the bundled script. Do not write ad h
    - `ERROR` (exit 1) → e.g. Excel has the file open; ask the user to close it and retry.
 
 The script takes the shared tracker lock, backs up List.xlsx to `backups/` before writing, and matches URLs ignoring `www`, query strings, trailing slashes and `/thanks` or `/application` suffixes.
+
+## 4. Same-day outreach (her rule 2026-11-23: cold email reaches people faster than the application itself)
+Right after `ADDED` with status `done` (she applied), don't wait for the weekly HR agent:
+1. **Earlier contacts at this company?** If other rows of the company have col E contacts, they were copied to
+   the new row (weekly-hr-agent `tracker.copy_hr_contacts`; run it now if the new row's col E is still empty).
+   Tell her who is there and who has an email. Someone emailed less than 3 months ago is not emailed again.
+2. **Otherwise run `/find-contacts` for this job straight away** (treg first while its balance is above $0.50):
+   the recruiter AND the hiring manager of the job description's team, written to col E.
+3. **Draft the follow-up with `/send-outreach`** for those contacts and show it to her. She approves, a test
+   send goes to her first, then the real send. Never send without her OK.
+Skip step 4 only for status `Rejected` / `In progress`, or when she says "just add it".
