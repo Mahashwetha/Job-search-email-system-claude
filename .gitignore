@@ -66,3 +66,6 @@ tracker_mcp/logs/
 auto_apply/
 outreach_drafts/
 candidates_out.txt
+
+# Subject A/B log (recipient names/emails)
+subject_ab_log.csv
