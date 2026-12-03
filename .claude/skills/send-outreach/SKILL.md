@@ -5,7 +5,7 @@ description: This skill should be used when the user wants to send a cold outrea
 
 # Send HR Outreach Email
 
-Send a personalised cold outreach email with resume + portfolio attached using `send_outreach_emails.py`.
+Send a personalised cold outreach email with NO attachments (spam filters; her rule 2026-11-19), linking the resume instead (EN https://mahashwetha.dev/Mahashwetha_Resume_EN.pdf, FR https://mahashwetha.dev/Mahashwetha_CV_FR.pdf), using `send_outreach_emails.py`.
 
 ## Script location
 
@@ -26,16 +26,16 @@ If the user hasn't provided all required info, ask for it before running.
 
 ## Steps
 
-### 1 — Preview first (dry run to user's inbox)
+### 1 — Preview first, in chat (no email)
 
-Always send a test to your own address (`recipient_email` in `config.py`) first so the user can approve the email:
+Her rule 2026-11-23: no preview / test emails to her inbox. Print the preview and answer "no", so nothing is sent:
 
 ```bash
 cd claude-job-agent
-echo yes | python send_outreach_emails.py --name "[NAME]" --email "YOUR_EMAIL@gmail.com" --company "[COMPANY]"
+echo no | python send_outreach_emails.py --name "[NAME]" --email "[EMAIL]" --company "[COMPANY]"
 ```
 
-Show the preview output to the user and ask: **"Looks good? Send to the real recipient?"**
+Show the preview in chat (note the `[variant X]` in the subject) and ask: **"Looks good? Send it?"**
 
 ### 2 — Send to real recipient (only after user confirms)
 
@@ -46,6 +46,8 @@ echo yes | python send_outreach_emails.py --name "[NAME]" --email "[EMAIL]" --co
 
 Add `--cc "[CC_EMAIL]"` if a CC was provided.
 
+**Subject A/B test (her rule 2026-11-19):** the follow-up, AI follow-up and spontaneous templates each hold `SUBJECT A:` (My code watched NASDAQ's trades for fraud...) and `SUBJECT B:` (Bonjour {company}!...). She tried short "under 7 words" subjects on 2026-12-02 and didn't like them: keep these. The preview picks one at random and prints `[variant X]`. The real send MUST pass `--variant X` with that same letter, so she gets what she approved. Real sends are logged to `subject_ab_log.csv` (gitignored). When she says someone replied, set `replied` to `yes` on that row. `python send_outreach_emails.py --ab-report` shows the reply rate per variant (needs ~20 sends per variant before it means anything). Weekly drafts: pick A or B at random for the draft's SUBJECT, and log each send to that CSV the same way.
+
 Add `--why "..."` with 1 specific, true reason this company appeals (their product, domain or tech, ideally tied to SMARTS/post-trade). It completes "What drew me to {company} specifically is ..." and is now the email's FIRST sentence (why them, then why me; her rule 2026-11-16). Write it as a clause that reads well there, e.g. "that its fraud team just launched real-time transaction monitoring". Prefer a why-now detail (new role, launch, funding). Leave it out rather than write something generic; the line is then dropped.
 
 ## What the script does automatically
@@ -53,17 +55,18 @@ Add `--why "..."` with 1 specific, true reason this company appeals (their produ
 - Looks up the role from `List.xlsx` (matches company name, status = `done`)
 - If found in tracker (role known/overridden) → status=done means already applied, so it uses `email_followup_template.txt` ("I recently applied for the {role} role...") — never the agency-flavored cold outreach template. If the role title mentions AI/IA/ML/LLM/GenAI/NLP/agentic (see `AI_ROLE_PATTERN`), it uses `email_followup_ai_template.txt` instead, which leads with the LLM projects
 - If not in tracker → sets role to `[Company] opportunities` and uses `email_cold_outreach_spontaneous_template.txt`
-- Attaches both PDFs from `resume/` folder
+- Sends no attachments (`ATTACHMENTS = []`); the template links the EN + FR resume
 - Shows full preview before sending
 
 ## Rules
 
-- **Never skip the test send step** — always preview to user's inbox first
+- **Never skip the preview step**: show it in chat (`echo no |`), never as a test email to her inbox (her rule 2026-11-23)
 - **Never send to real recipient without explicit user approval** after the test
 - If the script errors on missing attachment, check that `resume/` folder has both PDFs
 - If template not found, check that `emailoutreach/email_cold_outreach_template.txt` exists
 - LinkedIn InMail variants also live in `emailoutreach/`: `linkedinoutreach_followup_template.txt` (checking status on an application) and `linkedinoutreach_coldintro_template.txt` (plain cold outreach, no application)
 - **Engineer / EM outreach, close domain match, unclear who hires** (non-AI role; fraud, AML, risk, compliance, surveillance): don't use the script's template. Fill `emailoutreach/email_cold_outreach_domain_match_engineer_template.txt` by hand (its HOW TO FILL block lists the slots), test-send it to self via `send_email()` in `send_outreach_emails.py`, then send on approval
+- **Trigger drafts** ("send the <company> trigger draft to <name>"): drafts in `outreach_drafts\trigger\` come from the daily trigger-outreach digest (`..\routines\trigger_outreach`, new job or funding round). Send with `python ..\routines\trigger_outreach\send_draft.py --file <draft> --name "<Name>" --test` first, then on her OK `--email <email> --variant <letter the test printed>`. No contact in the tracker → `/find-contacts` first. They are NEVER part of the weekly auto-send below.
 - Do not hardcode HR contact details anywhere in code or skill files
 - **If the job listing URL returns 404 or any error (expired/taken down), do not send the outreach email** — the role no longer exists. Either switch to the spontaneous template or skip entirely and notify the user.
 

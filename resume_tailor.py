@@ -215,6 +215,13 @@ STRICT RULES:
 - Keep the original job title heading "SOFTWARE DEVELOPER SENIOR SPECIALIST" unchanged
 - Remove the line "Open Minded to learn new technologies and languages." (paragraph 10)
 - Keep "Open to remote, hybrid, or on-site roles..." line as-is
+- Sound like a person: start bullets with plain verbs (built, cut, fixed, ran, led, shipped)
+- BANNED words (never write them, remove them if you touch a line that has one): passionate, results-driven,
+  spearheaded, leveraged, dynamic, synergy, "responsible for"
+- Every number must survive "tell me more about that" in an interview: only numbers already in the resume;
+  an estimate keeps its "~" or "+" (e.g. "~15%", "350+"), never turn it into an exact figure
+- Before answering, re-read it like a recruiter for 7 seconds: is the fit for THIS job obvious from the
+  tagline and summary alone? If not, rework those two first
 
 Return ONLY valid JSON with keys: skills_reorder (array of strings), profile_tagline (string), bullet_tweaks (array of objects with index/original/new), summary_tweak (string).
 

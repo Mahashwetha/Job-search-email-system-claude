@@ -1,8 +1,8 @@
 """
 Email-reply agent for the job tracker.
 
-You reply to the daily ("Senior Jobs COMPACT") or remote ("Remote Roles") digest email in
-plain English, e.g. "abc rejected, applied to the duvo product engineer one, block all".
+You reply to the daily ("Senior Jobs COMPACT"), remote ("Remote Roles") or trigger outreach
+("Trigger outreach: N draft(s)") digest email in plain English, e.g. "abc rejected, applied to the duvo product engineer one, block all".
 This agent reads those replies from Gmail (IMAP), lets Gemini decide which MCP tools to call
 (tracker_mcp/server.py), runs them, and replies in the same thread with a receipt.
 
@@ -52,11 +52,15 @@ OWN_ADDRESS = EMAIL_CONFIG["sender_email"].lower()
 AGENT_HEADER = "X-Job-Tracker-Agent"
 DIGESTS = {"daily": "Senior Jobs COMPACT", "remote": "Remote Roles",
            # weekly HR search receipt (subjects "Outreach Sent — ..." / "Weekly HR Search — ...")
-           "people": ("Outreach Sent", "Weekly HR Search")}
+           "people": ("Outreach Sent", "Outreach Plan", "Weekly HR Search", "HR agent"),
+           # daily trigger-outreach digest (routines/trigger_outreach): skip or send its drafts
+           "trigger": "Trigger outreach"}
 STATE_FILE = os.path.join(HERE, "state", "processed.json")
 LOG_DIR = os.path.join(HERE, "logs")
 MAX_STEPS = 10
-MUTATING = {"add_job", "add_hr_contact", "block_hot_job", "reject_remote_job", "update_status", "mark_people_contacted"}
+MUTATING = {"add_job", "add_hr_contact", "block_hot_job", "reject_remote_job", "update_status", "mark_people_contacted",
+            "skip_contact_search", "skip_trigger_drafts", "send_trigger_draft"}
+EMAIL_IN_TEXT = re.compile(r"[\w.+'-]+@[\w-]+(?:\.[\w-]+)+")
 CONFIRM_TOOLS = {"mark_rejected", "block_all_hot_jobs", "reject_all_remote"}
 
 SYSTEM_PROMPT = """You are the user's job-tracker assistant. The user replied to one of her own job digest emails.
@@ -96,6 +100,18 @@ DIGEST RULES (this reply is to the {digest} digest)
   -> mark_people_contacted(names=[...], status="Contacted"); "X replied" / "X answered" -> status="Replied";
   "skip X" / "not X" -> status="Skipped". Pass the names exactly as she wrote them. If the result lists
   NOT FOUND or AMBIGUOUS names, report them as "Needs your input" with the options shown.
+  Companies in the "No contact found" (Apollo) section: "skip X" where X is one of those COMPANIES, or
+  "skip search X" / "no contact X" -> skip_contact_search(companies=[...]). "skip all no contact" /
+  "skip all apollo" -> skip_contact_search with every company listed in that section of DIGEST CONTEXT.
+  "skip all linkedin" / "skip all people" -> mark_people_contacted(status="Skipped") with every name in the
+  LinkedIn people section. A person's name -> mark_people_contacted; a company in the no-contact list ->
+  skip_contact_search. If you can't tell which one she means, report "Needs your input".
+- trigger digest (the "Trigger outreach" email with outreach drafts): "skip X" / "don't send X" / "not X"
+  -> skip_trigger_drafts(companies=[...]); "skip all" -> skip_trigger_drafts(companies=[], all_drafts=true).
+  "send X to <name> <email>" -> send_trigger_draft(company=X, name=<name>, email=<email>, cc=<second email if she
+  gave one>). Use ONLY a name and email address she typed in USER REPLY, never one from DIGEST CONTEXT; if she
+  asks to send but gave no email address, do NOT send: report "Needs your input: which email for X?".
+  Use list_trigger_drafts if a company name is unclear. These tools only exist for the trigger digest.
 
 RECEIPT
 When finished, reply with plain text only: one line per requested action, starting with "Done:",
@@ -300,6 +316,32 @@ def gemini(contents, tools, system):
     raise GeminiUnavailable("all Gemini models unavailable (daily free quota used up or service busy)")
 
 
+def send_guard(name, args, reply, digest):
+    """Hard check (not left to the model) before anything is emailed to a third party.
+
+    A trigger draft may only be sent from a reply to the trigger digest, to an address she typed in her
+    own reply text. Addresses found in the quoted digest or anywhere else are refused (prompt-injection guard).
+    Returns a refusal message, or '' when the call may go ahead.
+    """
+    if name not in ("send_trigger_draft", "skip_trigger_drafts"):
+        return ""
+    if digest != "trigger":
+        return "trigger drafts can only be skipped or sent from a reply to the Trigger outreach email."
+    if name == "skip_trigger_drafts":
+        return ""
+    typed = {e.lower() for e in EMAIL_IN_TEXT.findall(reply)}
+    for field in ("email", "cc"):
+        addr = (args.get(field) or "").strip().lower()
+        if addr and addr not in typed:
+            return f"{field} {addr!r} is not an address you typed in your reply; nothing was sent."
+    if not (args.get("email") or "").strip():
+        return "no email address given; nothing was sent."
+    first = (args.get("name") or "").split()[:1]
+    if not first or first[0].lower() not in reply.lower():
+        return f"recipient name {args.get('name')!r} is not in your reply; nothing was sent."
+    return ""
+
+
 async def run_agent(reply, digest, context="", dry_run=False):
     """Returns (receipt_text, list_of_tool_calls)."""
     env = dict(os.environ)
@@ -339,6 +381,13 @@ async def run_agent(reply, digest, context="", dry_run=False):
                 for fc in fcalls:
                     name, args = fc["name"], fc.get("args", {}) or {}
                     calls.append((name, args))
+                    guard = send_guard(name, args, reply, digest)
+                    if guard:
+                        result = {"ok": False, "outcome": "refused", "message": guard}
+                        results.append((name, args, result))
+                        log(f"  tool {name}({json.dumps(args, ensure_ascii=False)}) -> refused: {guard}")
+                        responses.append({"functionResponse": {"name": name, "response": result}})
+                        continue
                     if dry_run and name == "update_status":
                         args = {**args, "preview": True}  # real ambiguity check, no change
                     if dry_run and name != "update_status" and (name in MUTATING or (name in CONFIRM_TOOLS and args.get("confirm"))):
@@ -398,7 +447,12 @@ EVALS = [
     ("remote", "hide everything from this email", {"reject_all_remote"}),
     ("daily", "Acme Robotics rejected and applied to Hot Test Co", {"mark_rejected", "add_job"}),
     ("daily", "Galadrim called me back for the AI engineer role, interview Monday", {"update_status"}),
+    ("trigger", "skip alten and nexton", {"skip_trigger_drafts"}),
+    ("trigger", "send the Sopra Steria one to Jane Doe jane.doe@soprasteria.com", {"send_trigger_draft"}),
 ]
+TRIGGER_EVAL_CONTEXT = ("> Trigger outreach: 3 draft(s) - 03 Dec\n> ALTEN · New job: Developpeur Full Stack Java\n"
+                        "> NEXTON · New job: Developpeur Java / Angular\n> Sopra Steria · New job: Developpeur Expert Java\n"
+                        "> In tracker: Paul Martin paul.martin@soprasteria.com")
 EVAL_CONTEXT = ("> Senior Jobs COMPACT\n> Hot Jobs - Backend Java\n> Hot Test Co | WTTJ | Senior Java Developer (H/F) | "
                 "https://example.com/hot-test-co-java\n> Other Co | LinkedIn | Tech Lead | https://example.com/other")
 
@@ -406,7 +460,8 @@ EVAL_CONTEXT = ("> Senior Jobs COMPACT\n> Hot Jobs - Backend Java\n> Hot Test Co
 def run_evals():
     passed = 0
     for digest, text, expected in EVALS:
-        receipt, calls = asyncio.run(run_agent(text, digest, EVAL_CONTEXT, dry_run=True))
+        ctx = TRIGGER_EVAL_CONTEXT if digest == "trigger" else EVAL_CONTEXT
+        receipt, calls = asyncio.run(run_agent(text, digest, ctx, dry_run=True))
         used = {n for n, _ in calls}
         ok = expected <= used
         passed += ok

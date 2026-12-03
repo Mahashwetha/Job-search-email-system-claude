@@ -19,6 +19,7 @@ python .claude/skills/update-status/scripts/update_status.py --company "Galadrim
 python .claude/skills/update-status/scripts/update_status.py --row 352 --status "In progress"
 ```
 - Add `--dry-run` to preview.
+- When the reply came from an outreach email, also set `replied` to `yes` on that company's row in `subject_ab_log.csv` (project root), which feeds the subject A/B test (`send_outreach_emails.py --ab-report`).
 - If the output says `AMBIGUOUS` (the company has several rows), show the rows and ask which role, then re-run with `--row N` (or `--all` if the user means all of them).
 - `--note` is optional; it is appended to the comments column as `YYYY-MM-DD: note`, keeping existing comments.
 

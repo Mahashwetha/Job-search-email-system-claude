@@ -48,9 +48,15 @@ treg -> Apollo (in-app browser) -> Hunter -> RocketReach -> LinkedIn search:
    - It prints TREG_OK: go to step 2.
    - It prints TREG_LOW: it has emailed her once. Skip treg here, and use it only as the very last step after
      Apollo, Hunter, RocketReach and LinkedIn, or not at all.
-2. **People:** call `treg.people.search` with `{"company_domain": "<domain>", "limit": 25}`. This usually goes to
-   free providers and costs $0. If they return nobody, add `q` with the job description's team, which costs about
-   $0.02. Choose the hiring manager by business unit or team, not by title alone (a "Head of Software Development"
+2. **People, FREE first (her rule 2026-11-23, no treg top-ups):** call `treg.people.search` with
+   `{"company_domain": "<domain>", "limit": 25}` and header `X-Treg-Route-Max-Cost: 0`. Only free providers answer
+   ($0, checked: `charged_micro` 0). Company + `title` finds almost nothing for free, so send the domain only and
+   filter yourself: the person's real city is in `raw.data[].locality` (the `location` field is the company HQ),
+   keep Paris / Ile-de-France / France; keep recruiters / talent acquisition and the JD team's managers
+   (director, head, manager of data / AI / engineering). Page with `cursor` (same body, same $0 header) up to
+   4 pages. No emails come back: build them free (step 3 below) and verify with Hunter while it has credits.
+   Only if the free pages give no usable recruiter or manager, and treg is above $0.50: one paid search with
+   `q` (the JD's team + "Paris") capped at `X-Treg-Route-Max-Cost: 0.02`. Choose the hiring manager by business unit or team, not by title alone (a "Head of Software Development"
    can sit in a different business unit from the team in the job description).
 3. **Emails:** call `treg.people.email.find` with `{"domain", "full_name"}` and these headers:
    - `X-Treg-Route-Domain-Match: strict`

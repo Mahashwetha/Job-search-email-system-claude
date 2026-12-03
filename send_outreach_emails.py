@@ -60,7 +60,7 @@ AB_FIELDS = ['date', 'company', 'role', 'contact', 'email', 'template', 'variant
 # To attach PDFs again, rename _OLD_ATTACHMENTS back to ATTACHMENTS.
 ATTACHMENTS = []
 _OLD_ATTACHMENTS = [
-    os.path.join(RESUME_DIR, 'Mahashwetha_resume_2026_centurygothic_aug.pdf'),       # <-- your resume PDF
+    os.path.join(RESUME_DIR, 'Mahashwetha_2027_english_resume.pdf'),       # <-- your resume PDF
     os.path.join(RESUME_DIR, 'portfolio_personal_projects_mahashwetha.pdf'),   # <-- your portfolio PDF
 ]
 

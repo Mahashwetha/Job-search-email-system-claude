@@ -17,8 +17,6 @@ Manage the hot jobs list in `daily_hot_jobs.json`. Hot jobs are sticky LinkedIn 
 ## Categories (exact keys in JSON)
 - `Senior Java`
 - `Backend Java`
-- `Product Owner`
-- `Assistant Project Manager`
 - `Tech Lead / Lead Developer`
 - `AI / GenAI Engineer`
 

@@ -10,8 +10,6 @@ Opens job URLs from `daily_hot_jobs.json` in Chrome tabs.
 ## Categories (exact keys in JSON)
 - `Senior Java`
 - `Backend Java`
-- `Product Owner`
-- `Assistant Project Manager`
 - `Tech Lead / Lead Developer`
 - `AI / GenAI Engineer`
 

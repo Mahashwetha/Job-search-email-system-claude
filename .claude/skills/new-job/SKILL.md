@@ -41,6 +41,7 @@ Right after `ADDED` with status `done` (she applied), don't wait for the weekly 
    Tell her who is there and who has an email. Someone emailed less than 3 months ago is not emailed again.
 2. **Otherwise run `/find-contacts` for this job straight away** (treg first while its balance is above $0.50):
    the recruiter AND the hiring manager of the job description's team, written to col E.
-3. **Draft the follow-up with `/send-outreach`** for those contacts and show it to her. She approves, a test
-   send goes to her first, then the real send. Never send without her OK.
+3. **Draft the follow-up with `/send-outreach`** for those contacts and show the preview IN CHAT (no test email
+   to her inbox, her rule 2026-11-23). Real send only on her OK in chat; if she says nothing, the daily HR agent
+   emails them at 07:30 the next morning; "skip <company>" puts them on the agent's skip list.
 Skip step 4 only for status `Rejected` / `In progress`, or when she says "just add it".

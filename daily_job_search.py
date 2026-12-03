@@ -339,6 +339,9 @@ DEFAULT_HOT_JOB_QUERIES = {
         ('senior+backend+java', 'France'),
         ('senior+developer+spring+boot', 'Paris, France'),
         ('senior+java+engineer', 'France'),
+        # French titles used by ESNs/agencies (best response rate in the tracker, 2026-11-17)
+        ('developpeur+java+senior', 'Paris, France'),
+        ('ingenieur+java', 'Paris, France'),
     ],
     'Backend Java': [
         ('backend+java+developer', 'Paris, France'),
@@ -356,14 +359,15 @@ DEFAULT_HOT_JOB_QUERIES = {
     #     ('product+owner', 'Paris, France'),
     #     ('product+owner', 'France'),
     # ],
-    'Assistant Project Manager': [
-        ('assistant+project+manager+java', 'Paris, France'),
-        ('assistant+project+manager+java', 'France'),
-        ('assistant+project+manager+IT', 'Paris, France'),
-        ('assistant+project+manager+IT', 'France'),
-        ('assistant+chef+de+projet+informatique', 'Paris, France'),
-        ('assistant+chef+de+projet+SI', 'Paris, France'),
-    ],
+    # REMOVED 2026-11-17: PO/PM/BA roles had a 71% rejection rate in the tracker; slots moved to Java.
+    # 'Assistant Project Manager': [
+    #     ('assistant+project+manager+java', 'Paris, France'),
+    #     ('assistant+project+manager+java', 'France'),
+    #     ('assistant+project+manager+IT', 'Paris, France'),
+    #     ('assistant+project+manager+IT', 'France'),
+    #     ('assistant+chef+de+projet+informatique', 'Paris, France'),
+    #     ('assistant+chef+de+projet+SI', 'Paris, France'),
+    # ],
     'Tech Lead / Lead Developer': [
         ('tech+lead+java', 'Paris, France'),
         ('tech+lead+backend', 'Paris, France'),
@@ -877,7 +881,8 @@ def fetch_hot_jobs(tracker):
             else:
                 kept.append(job)
 
-        max_slots = 5 if category == 'Assistant Project Manager' else 10
+        # Java categories got the 5 slots freed by removing Assistant Project Manager (2026-11-17)
+        max_slots = {'Senior Java': 13, 'Backend Java': 12}.get(category, 10)
 
         # Always reserve 1 slot for BuiltIn
         has_builtin = any(j.get('source') == 'BuiltIn' for j in kept)

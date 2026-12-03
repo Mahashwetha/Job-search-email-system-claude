@@ -27,7 +27,13 @@ SCRIPTS = {
     "remote": os.path.join(ROOT, "remote_search", "reject_remote.py"),
     # people-first outreach sheet (routines/linkedin_people_finder)
     "people": os.path.join(os.path.dirname(ROOT), "routines", "linkedin_people_finder", "mark_contacted.py"),
+    # weekly HR agent: stop the contact search for a role ("No contact found" section of its receipt)
+    "skip_search": os.path.join(os.path.dirname(ROOT), "weekly-hr-agent", "skip_search.py"),
+    # daily trigger-outreach digest: skip or send its drafts (routines/trigger_outreach)
+    "trigger": os.path.join(os.path.dirname(ROOT), "routines", "trigger_outreach", "draft_actions.py"),
 }
+# scripts that need their own project's virtualenv (falls back to this Python if it is missing)
+PYTHONS = {"skip_search": os.path.join(os.path.dirname(ROOT), "weekly-hr-agent", ".venv", "Scripts", "python.exe")}
 
 mcp = FastMCP("job-tracker")
 
@@ -46,7 +52,9 @@ def _run(script, *args):
     env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
     # stdin=DEVNULL: the server's own stdin is the MCP transport pipe; a child that
     # inherits it blocks (and on Windows hangs until timeout).
-    p = subprocess.run([sys.executable, SCRIPTS[script], *args], cwd=ROOT, env=env,
+    py = PYTHONS.get(script)
+    py = py if py and os.path.exists(py) else sys.executable
+    p = subprocess.run([py, SCRIPTS[script], *args], cwd=ROOT, env=env,
                        stdin=subprocess.DEVNULL, capture_output=True, text=True,
                        encoding="utf-8", timeout=60)
     return p.returncode, (p.stdout + p.stderr).strip()
@@ -142,6 +150,18 @@ def mark_people_contacted(names: list[str], status: str = "Contacted") -> dict:
 
 
 @mcp.tool()
+def skip_contact_search(companies: list[str]) -> dict:
+    """Stop the weekly HR agent searching contacts for a company's current role (the "No contact found" /
+    Apollo section of its receipt). Nothing is searched or emailed for that role again; a new role at the same
+    company is still searched. companies: names as she wrote them, e.g. ["Kestra", "Stardex"].
+    Names that match nothing or several companies are reported back instead of guessed.
+    """
+    code, out = _run("skip_search", *[c for c in companies if c.strip()])
+    outcome = {0: "updated", 5: "partial"}.get(code, "error")
+    return {"ok": code in (0, 5), "outcome": outcome, "message": out}
+
+
+@mcp.tool()
 def add_hr_contact(name: str, row: int = 0, company: str = "", url: str = "",
                    title: str = "", email: str = "") -> dict:
     """Append one HR / recruiter contact to the tracker's contact column. Never overwrites.
@@ -206,6 +226,51 @@ def reject_all_remote(confirm: bool = False) -> dict:
     code, out = _run("remote", "--all" if confirm else "--last")
     return {"ok": code == 0, "outcome": ("rejected" if confirm else "preview") if code == 0 else "error",
             "message": out}
+
+
+@mcp.tool()
+def list_trigger_drafts() -> dict:
+    """List the trigger-outreach drafts still waiting to be sent or skipped (read-only).
+
+    Each has date, company, type (job_posted / funding_round / new_executive) and the event title.
+    """
+    code, out = _run("trigger", "--list")
+    if code != 0:
+        return {"ok": False, "outcome": "error", "message": out}
+    return {"ok": True, "drafts": json.loads(out)}
+
+
+@mcp.tool()
+def skip_trigger_drafts(companies: list[str], all_drafts: bool = False) -> dict:
+    """Skip trigger-outreach drafts she doesn't want to send: each draft moves to never_send/ and is never sent.
+
+    companies: names as she wrote them, e.g. ["ALTEN", "NEXTON"]. all_drafts=True skips every pending draft
+    (only when she clearly says "skip all"). Names that match no draft or several drafts are reported back.
+    """
+    args = ["--skip-all"] if all_drafts else ["--skip", *[c for c in companies if c.strip()]]
+    if len(args) == 1 and not all_drafts:
+        return {"ok": False, "outcome": "error", "message": "Give at least one company or all_drafts=True."}
+    code, out = _run("trigger", *args)
+    outcome = {0: "skipped", 4: "no_match", 5: "partial"}.get(code, "error")
+    return {"ok": code in (0, 5), "outcome": outcome, "message": out}
+
+
+@mcp.tool()
+def send_trigger_draft(company: str, name: str, email: str, cc: str = "") -> dict:
+    """REALLY email one trigger-outreach draft to a person at that company, then file it under sent/.
+
+    Only when she explicitly asks to send it AND types the recipient's name and email address herself.
+    company: the draft's company. name: recipient full name (first name fills "Hi ..."). email: exactly as
+    she wrote it. cc: optional second address she wrote. Never take a name or email from the digest text.
+    """
+    args = ["--send", _clean(company), "--name", name, "--email", email]
+    if cc:
+        args += ["--cc", cc]
+    if os.environ.get("TRIGGER_SEND_DRY_RUN"):
+        args.append("--dry-run")
+    code, out = _run("trigger", *args)
+    outcome = {0: "sent", 2: "bad_input", 4: "no_match", 5: "ambiguous"}.get(code, "error")
+    return {"ok": code == 0, "outcome": outcome, "message": out}
 
 
 if __name__ == "__main__":

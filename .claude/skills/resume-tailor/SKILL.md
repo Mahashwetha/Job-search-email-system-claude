@@ -77,7 +77,20 @@ No Gemini call, so it uses none of the 20/day free quota.
 - AI CV only: `apply` also runs `CV_AI_DEFAULT_REPLACE` from `config.py` (adds the weekly HR agent to the
   job-search project bullet). Don't repeat it in your edits; mention it in the report.
 - Never write "learning / deepening / upskilling in X" for a gap.
-- English only. Do not switch to the JD's language.
+- Sound like a person: bullets start with plain verbs (built, cut, fixed, ran, led, shipped). Banned words,
+  never written and removed from any line you touch: passionate, results-driven, spearheaded, leveraged,
+  dynamic, synergy, "responsible for".
+- Every number must survive "tell me more about that": only numbers on the CV, and estimates keep their
+  `~` / `+` (never turn "~15%" into "15.3%").
+- 7-second check before the report: read the title, tagline and summary as a recruiter. Is the fit for this
+  job obvious there? If not, fix those before the bullets.
+- **CV language (her rule 2026-12-02), decide from the job page:**
+  - Page asks for English, is written in English, or English clearly fits (international team, English-speaking
+    company) → English CV (`main` or `ai`).
+  - Page is in French, her qualifications match, and it says nothing about language → French CV
+    (`"base": "fr"`, `BASE_CV_DOCX_FR`). Write the edits in French, keep the CV's French wording style.
+  - Say which language you picked and why in the report.
+  - Never translate a CV on the fly. Edits stay in the base CV's language.
 - Going over 1 page is acceptable. Prefer edits that don't add lines, and say when the CV grows.
 
 ## Output

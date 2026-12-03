@@ -16,8 +16,8 @@ edits.json:
    "add_skills": ["Cucumber (TDD)", "YourKit Java Profiler"]}
 
 batch.json (apply-batch):
-  [{"company": "Acme Backend", "edits": {...same as edits.json...}, "base": "main" | "ai"}, ...]
-  "base" picks BASE_CV_DOCX (default) or BASE_CV_DOCX_AI from config.py.
+  [{"company": "Acme Backend", "edits": {...same as edits.json...}, "base": "main" | "ai" | "fr"}, ...]
+  "base" picks BASE_CV_DOCX (default), BASE_CV_DOCX_AI or BASE_CV_DOCX_FR from config.py.
 
 Output: RESUME_OUTPUT_DIR/resume_<company>.docx + .pdf (PDF via Microsoft Word).
 """
@@ -192,9 +192,10 @@ def _replace_in_runs(doc, old, new):
 
 
 def _add_skills(doc, skills):
-    p = next((p for p in doc.paragraphs if p.text.startswith(SKILLS_LABEL)), None)
+    labels = (SKILLS_LABEL, "Frameworks & Outils:")  # English CVs, French CV
+    p = next((p for p in doc.paragraphs if p.text.startswith(labels)), None)
     if p is None:
-        raise SystemExit(f"ERROR: no paragraph starting with {SKILLS_LABEL!r}")
+        raise SystemExit(f"ERROR: no paragraph starting with one of {labels!r}")
     last = next(r for r in reversed(p.runs) if r.text.strip())
     last.text = last.text.rstrip() + ", " + ", ".join(skills)
 
@@ -309,7 +310,8 @@ def cmd_apply_batch(batch_path, workers=3):
     from concurrent.futures import ProcessPoolExecutor
     with open(batch_path, encoding="utf-8") as f:
         jobs = json.load(f)
-    bases = {"main": BASE_CV_DOCX, "ai": getattr(config, "BASE_CV_DOCX_AI", "")}
+    bases = {"main": BASE_CV_DOCX, "ai": getattr(config, "BASE_CV_DOCX_AI", ""),
+             "fr": getattr(config, "BASE_CV_DOCX_FR", "")}
     built = []
     for j in jobs:
         base = bases.get(j.get("base", "main"))

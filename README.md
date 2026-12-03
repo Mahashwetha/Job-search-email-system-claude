@@ -36,12 +36,13 @@ Hot Jobs grouped by role category with clickable links, coloured source badges (
 
 | Category | Slots |
 |---|---|
-| Senior Java | 10 |
-| Backend Java | 10 |
+| Senior Java | 13 |
+| Backend Java | 12 |
 | Tech Lead / Lead Developer | 10 |
 | AI / GenAI Engineer | 10 |
 | Staff / Principal Engineer | 10 |
-| Assistant Project Manager | 5 |
+
+Product Owner and Assistant Project Manager were removed on 2026-11-17 (71% rejection rate for PO/PM/BA roles in the tracker); their slots went to the Java categories.
 
 Slots are filled in two stages:
 1. **Paris-first** — Paris-located jobs fill all available slots before any non-Paris (France, EMEA) jobs are considered. Non-Paris jobs only backfill leftover slots.

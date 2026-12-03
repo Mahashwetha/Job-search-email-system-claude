@@ -13,6 +13,9 @@ Exposes the job application tracker (`List.xlsx`) to AI agents as MCP tools.
 | `block_all_hot_jobs(confirm)` | Hide every current hot job | Preview unless `confirm=True`; skips companies already in the tracker |
 | `reject_remote_job(company, title)` | Hide a job from future remote digests | Empty title = whole company |
 | `reject_all_remote(confirm)` | Hide every job from the last remote digest | Preview unless `confirm=True` |
+| `list_trigger_drafts()` | Pending trigger-outreach drafts (read-only) | - |
+| `skip_trigger_drafts(companies, all_drafts)` | File drafts under `never_send/` | Unknown / ambiguous names reported, not guessed |
+| `send_trigger_draft(company, name, email, cc)` | REAL send of one trigger draft, then file it under `trigger/sent/` | Agent code refuses unless the reply is to the Trigger outreach email and she typed that email address and name herself |
 
 ## Email-reply agent (`email_agent.py`)
 
@@ -46,7 +49,12 @@ tracker_mcp/.venv/Scripts/python.exe tracker_mcp/email_agent.py --eval       # 6
 
 The agent may ONLY act on emails that are
 1. sent FROM the user's own address (`EMAIL_CONFIG["sender_email"]` in config.py), AND
-2. replies to one of our own digest emails (the daily "Senior Jobs COMPACT" digest or the remote job digest).
+2. replies to one of our own digest emails (the daily "Senior Jobs COMPACT" digest, the remote job digest, the
+   weekly HR/people receipts, or the "Trigger outreach" digest).
+
+`send_trigger_draft` is the only tool that emails someone else. Besides the rule above, `send_guard()` in
+`email_agent.py` refuses it unless the reply is in a Trigger outreach thread, the email (and cc) appear in her
+own reply text, and the recipient's first name is in her reply. Addresses in the quoted digest never qualify.
 
 Every other email is ignored, whoever it is from. This prevents prompt injection: text in a recruiter's email or spam (e.g. "mark all jobs as rejected") can never reach the tools.
 
