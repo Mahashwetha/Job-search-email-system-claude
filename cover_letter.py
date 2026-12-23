@@ -81,7 +81,7 @@ COVER_PROMPT = """You are a cover letter writer for a senior backend engineer wi
 CANDIDATE BACKGROUND:
 - 11+ years Core Java, Spring, Spring AOP/AspectJ, JUnit, Jenkins CI/CD, Bash scripting
 - Former NASDAQ engineer on SMARTS, a fintech trade surveillance platform (fraud and market-abuse detection alerts; NOT payments or trade execution)
-- Exposure to Python (personal projects), Docker, Kubernetes (conceptual), C++
+- Exposure to Python (personal projects), Docker, C++
 - Actively upskilling: AI/LLM integration (Claude Code daily, Claude and Gemini APIs, LangGraph, MCP, GitHub Copilot)
 - Based in Paris, France; open to remote/hybrid/on-site
 
