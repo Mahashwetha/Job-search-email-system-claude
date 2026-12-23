@@ -22,7 +22,8 @@ No Gemini call, so it uses none of the 20/day free quota.
    skills across postings and ask each skill once (a confirmed skill counts for every job that needs it).
 4. Write `<scratchpad>/batch.json`:
    `[{"company": "Acme Backend", "base": "main", "edits": {"replace": [...], "add_skills": [...]}}, ...]`
-   `base` is `main` (BASE_CV_DOCX) or `ai` (BASE_CV_DOCX_AI). Use a distinct `company` per posting
+   `base` is `main` (BASE_CV_DOCX), `ai` (BASE_CV_DOCX_AI), `fr` (BASE_CV_DOCX_FR) or `ai_fr` (BASE_CV_DOCX_AI_FR,
+   French AI posting). Use a distinct `company` per posting
    (e.g. company + role) so the PDFs don't overwrite each other.
 5. `python cv_tailor.py apply-batch <scratchpad>/batch.json` (optional `--workers N`, default 3).
    All edits are checked before any PDF is made; PDFs export in parallel, one Word instance per worker.
@@ -51,7 +52,7 @@ No Gemini call, so it uses none of the 20/day free quota.
    If a confirmed skill needs context to be described honestly (where/how), ask a short follow-up.
 5. **Tailor the Summary (AI CV only).** The main CV has NO Summary since 2026-11-05 (removed to keep it to 1 page;
    the real-time/post-trade line moved into the NASDAQ SMARTS bullet), so skip this step for `main`; `apply` skips the
-   check too. The AI CV has a `Summary` paragraph right after the contact line (one plain run). Rewrite it for this JD as a `replace` whose `old` is the whole summary text from step 2:
+   check too. The AI CVs have a `Summary` (`Profil` on the French one) paragraph right after the contact line (one plain run). Rewrite it for this JD as a `replace` whose `old` is the whole summary text from step 2:
    2-3 lines, lead with the JD's top requirement that the CV can prove (e.g. Java/Spring backend, architecture
    and mentoring for lead/staff roles, LLM work for AI roles), mirror the JD's role title when it fits,
    keep "11+ yrs", and use only facts already on the CV or confirmed in step 4. Never name a skill the user
@@ -73,8 +74,9 @@ No Gemini call, so it uses none of the 20/day free quota.
   job's bullet, unless the user said where they used it.
 - "Agent guardrails" is added to the AI skills line of EVERY tailored CV by `apply`
   (`CV_ALWAYS_AI_SKILLS` in `config.py`; `AI & Upskilling:` on the main CV, `AI & LLM:` on the AI CV).
+  The French CVs use `CV_ALWAYS_AI_SKILLS_FR` ("garde-fous d'agents").
   Don't put it in `add_skills` or a `replace` yourself. Mention it in the step 8 report.
-- AI CV only: `apply` also runs `CV_AI_DEFAULT_REPLACE` from `config.py` (adds the weekly HR agent to the
+- AI CV only: `apply` also runs `CV_AI_DEFAULT_REPLACE` (`_FR` for the French AI CV) from `config.py` (adds the weekly HR agent to the
   job-search project bullet). Don't repeat it in your edits; mention it in the report.
 - Never write "learning / deepening / upskilling in X" for a gap.
 - Sound like a person: bullets start with plain verbs (built, cut, fixed, ran, led, shipped). Banned words,
@@ -88,7 +90,8 @@ No Gemini call, so it uses none of the 20/day free quota.
   - Page asks for English, is written in English, or English clearly fits (international team, English-speaking
     company) → English CV (`main` or `ai`).
   - Page is in French, her qualifications match, and it says nothing about language → French CV
-    (`"base": "fr"`, `BASE_CV_DOCX_FR`). Write the edits in French, keep the CV's French wording style.
+    (`"base": "fr"`, `BASE_CV_DOCX_FR`), or the French AI CV if the role is AI-focused
+    (`"base": "ai_fr"`, `BASE_CV_DOCX_AI_FR`). Write the edits in French, keep the CV's French wording style.
   - Say which language you picked and why in the report.
   - Never translate a CV on the fly. Edits stay in the base CV's language.
 - Going over 1 page is acceptable. Prefer edits that don't add lines, and say when the CV grows.
@@ -102,8 +105,8 @@ Base CV: `BASE_CV_DOCX` in `config.py`
 (override with `BASE_CV_DOCX` in `config.py`). PDF export needs Microsoft Word.
 
 AI-focused roles ("use AI resume"): prefix both `cv` and `apply` with the env var
-`BASE_CV_DOCX="<path>"`, where `<path>` is `BASE_CV_DOCX_AI` in `config.py`.
-It has an `AI & LLM:` skills line; put confirmed AI skills there with a `replace`, not `add_skills`.
+`BASE_CV_DOCX="<path>"`, where `<path>` is `BASE_CV_DOCX_AI` in `config.py` (`BASE_CV_DOCX_AI_FR` for a French posting).
+It has an `AI & LLM:` (French: `IA & LLM:`) skills line; put confirmed AI skills there with a `replace`, not `add_skills`.
 
 ## Legacy
 

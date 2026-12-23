@@ -137,11 +137,13 @@ COVER_LETTER_HEADER = 'City, Country  |  +00 0 00 00 00 00  |  your_email@gmail.
 BASE_CV_DOCX = r'C:\Path\To\Your\Resume.docx'
 BASE_CV_DOCX_AI = r'C:\Path\To\Your\AI_Resume.docx'   # optional second CV for AI-focused roles
 BASE_CV_DOCX_FR = r'C:\Path\To\Your\French_Resume.docx'   # optional French CV ("base": "fr")
+BASE_CV_DOCX_AI_FR = r'C:\Path\To\Your\French_AI_Resume.docx'   # optional French AI CV ("base": "ai_fr")
 QUICK_INTRO_PATH = r'C:\Path\To\Your\resume_summary.txt'
 
 # cv_tailor.py layout settings. Match these to the line labels in YOUR CV.
 CV_SKILLS_LABEL = 'Frameworks & Tools:'        # line where confirmed skills ("add_skills") are appended
 CV_ALWAYS_AI_SKILLS = []                       # skills added to every tailored CV; only ones you really have
+CV_ALWAYS_AI_SKILLS_FR = []                    # the same skills in French, for the French CVs
 CV_AI_LABELS = ('AI & ', 'AI:', 'AI Skills')   # start of the line CV_ALWAYS_AI_SKILLS go into
 CV_REPLACE_AI_TAIL = False                     # True: drop the '  |  ...' tail of that line to save space
 

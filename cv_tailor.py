@@ -16,8 +16,8 @@ edits.json:
    "add_skills": ["Cucumber (TDD)", "YourKit Java Profiler"]}
 
 batch.json (apply-batch):
-  [{"company": "Acme Backend", "edits": {...same as edits.json...}, "base": "main" | "ai" | "fr"}, ...]
-  "base" picks BASE_CV_DOCX (default), BASE_CV_DOCX_AI or BASE_CV_DOCX_FR from config.py.
+  [{"company": "Acme Backend", "edits": {...same as edits.json...}, "base": "main" | "ai" | "fr" | "ai_fr"}, ...]
+  "base" picks BASE_CV_DOCX (default), BASE_CV_DOCX_AI, BASE_CV_DOCX_FR or BASE_CV_DOCX_AI_FR from config.py.
 
 Output: RESUME_OUTPUT_DIR/resume_<company>.docx + .pdf (PDF via Microsoft Word).
 """
@@ -43,6 +43,8 @@ BASE_CV_DOCX = os.environ.get("BASE_CV_DOCX") or getattr(
 SKILLS_LABEL = getattr(config, "CV_SKILLS_LABEL", "Frameworks & Tools:")
 # Skills added to the AI skills line of EVERY tailored CV. Empty by default: list only skills you really have.
 ALWAYS_AI_SKILLS = list(getattr(config, "CV_ALWAYS_AI_SKILLS", []))
+# The same skills in French, for the French CVs.
+ALWAYS_AI_SKILLS_FR = list(getattr(config, "CV_ALWAYS_AI_SKILLS_FR", []))
 AI_LABELS = tuple(getattr(config, "CV_AI_LABELS", ("AI & ", "AI:", "AI Skills")))
 # True: the '  |  ...' tail of the AI line is replaced by ALWAYS_AI_SKILLS (keeps the line short).
 # False (default): the skills are inserted before the '|' and the tail is kept.
@@ -50,6 +52,8 @@ REPLACE_AI_TAIL = getattr(config, "CV_REPLACE_AI_TAIL", False)
 # Replacements applied to every CV built from BASE_CV_DOCX_AI (e.g. a project line kept out of the base file).
 # Same shape as edits.json "replace" items; an "old" text that isn't found is skipped with a note.
 AI_DEFAULT_REPLACE = list(getattr(config, "CV_AI_DEFAULT_REPLACE", []))
+# The same for BASE_CV_DOCX_AI_FR, in French.
+AI_DEFAULT_REPLACE_FR = list(getattr(config, "CV_AI_DEFAULT_REPLACE_FR", []))
 NL = "\n"
 
 
@@ -200,17 +204,18 @@ def _add_skills(doc, skills):
     last.text = last.text.rstrip() + ", " + ", ".join(skills)
 
 
-def _add_always_ai_skills(doc):
-    """Add ALWAYS_AI_SKILLS (config CV_ALWAYS_AI_SKILLS) to the first line starting with one of AI_LABELS.
+def _add_always_ai_skills(doc, skills):
+    """Add skills (config CV_ALWAYS_AI_SKILLS, or the _FR list for a French CV) to the first line starting with one of AI_LABELS.
     With CV_REPLACE_AI_TAIL the '  |  ...' tail of that line is replaced by the skills, otherwise
     they go before the '|'. Tailored copies only; the base CV is never modified. Skips skills already present."""
-    if not ALWAYS_AI_SKILLS:
+    if not skills:
         return
     p = next((p for p in doc.paragraphs if p.text.strip().startswith(AI_LABELS)), None)
     if p is None:
         print("NOTE: no AI skills line found; ALWAYS_AI_SKILLS not added")
         return
-    todo = [s for s in ALWAYS_AI_SKILLS if s.lower() not in p.text.lower()]
+    plain = lambda t: t.lower().replace("\u2019", "'")  # Word writes curly apostrophes
+    todo = [s for s in skills if plain(s) not in plain(p.text)]
     if not todo:
         return
     value_runs = [r for r in p.runs if r.text.strip()][1:] or [r for r in p.runs if r.text.strip()]
@@ -258,12 +263,18 @@ def word_diff(base_path, new_path):
 
 
 def _summary_text(doc):
-    """Text of the paragraph right after the 'Summary' heading, or '' if the CV has none."""
+    """Text of the paragraph right after the 'Summary' / 'Profil' heading, or '' if the CV has none."""
     paras = [p for p in doc.paragraphs if p.text.strip()]
     for i, p in enumerate(paras[:-1]):
-        if p.text.strip() == "Summary":
+        if p.text.strip().lower() in ("summary", "profil"):
             return paras[i + 1].text
     return ""
+
+
+def _is_base(path, setting):
+    """True if path is the CV that config.<setting> points to."""
+    cv = getattr(config, setting, "")
+    return bool(cv) and os.path.normcase(os.path.abspath(path)) == os.path.normcase(os.path.abspath(cv))
 
 
 def _build_docx(company, edits, base_path):
@@ -277,14 +288,15 @@ def _build_docx(company, edits, base_path):
         _replace_in_runs(doc, e["old"], e["new"])
     if edits.get("add_skills"):
         _add_skills(doc, edits["add_skills"])
-    _add_always_ai_skills(doc)
-    ai_base = getattr(config, "BASE_CV_DOCX_AI", "")
-    if ai_base and os.path.normcase(os.path.abspath(base_path)) == os.path.normcase(os.path.abspath(ai_base)):
-        for e in AI_DEFAULT_REPLACE:
-            try:
-                _replace_in_runs(doc, e["old"], e["new"])
-            except SystemExit:
-                print(f"NOTE: AI default edit skipped, text not found: {e['old']!r}")
+    ai_fr = _is_base(base_path, "BASE_CV_DOCX_AI_FR")
+    french = ai_fr or _is_base(base_path, "BASE_CV_DOCX_FR")
+    _add_always_ai_skills(doc, ALWAYS_AI_SKILLS_FR if french else ALWAYS_AI_SKILLS)
+    ai_edits = AI_DEFAULT_REPLACE_FR if ai_fr else AI_DEFAULT_REPLACE if _is_base(base_path, "BASE_CV_DOCX_AI") else []
+    for e in ai_edits:
+        try:
+            _replace_in_runs(doc, e["old"], e["new"])
+        except SystemExit:
+            print(f"NOTE: AI default edit skipped, text not found: {e['old']!r}")
     os.makedirs(config.RESUME_OUTPUT_DIR, exist_ok=True)
     out = os.path.join(config.RESUME_OUTPUT_DIR, f"resume_{safe_company_name(company)}.docx")
     doc.save(out)
@@ -311,7 +323,7 @@ def cmd_apply_batch(batch_path, workers=3):
     with open(batch_path, encoding="utf-8") as f:
         jobs = json.load(f)
     bases = {"main": BASE_CV_DOCX, "ai": getattr(config, "BASE_CV_DOCX_AI", ""),
-             "fr": getattr(config, "BASE_CV_DOCX_FR", "")}
+             "fr": getattr(config, "BASE_CV_DOCX_FR", ""), "ai_fr": getattr(config, "BASE_CV_DOCX_AI_FR", "")}
     built = []
     for j in jobs:
         base = bases.get(j.get("base", "main"))
